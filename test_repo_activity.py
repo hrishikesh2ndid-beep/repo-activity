@@ -28,3 +28,30 @@ class HistoryTests(unittest.TestCase):
             data = report(path, 1)
             self.assertEqual(data["commits"], 1)
             self.assertNotIn("example.org", json.dumps(data))
+
+    def test_adjacent_windows(self):
+        rows = ["0\t\told", "1\t\tdev", "86400\ta b\tDEV", "86401\tb\tnew"]
+        data = summarize(iter(rows), 1, 172800, True)
+        self.assertEqual(data["commits"], 1)
+        self.assertEqual(data["previous"]["commits"], 2)
+        self.assertEqual(data["previous"]["authors"], 1)
+        self.assertEqual(data["previous"]["merges"], 1)
+
+    def test_demo_markdown(self):
+        from repo_activity import demo, render
+        result = render(demo(7, True), True)
+        self.assertIn("| Commits | 5 | 2 | +3 |", result)
+        self.assertNotIn("sam", result)
+
+    def test_quiet_comparison(self):
+        from repo_activity import render
+        data = summarize(["1\t\tdev"], 1, 86401, True)
+        self.assertIn("| Commits | 0 | 1 | -1 |", render(data, True))
+
+    def test_cli(self):
+        import sys
+        cmd = [sys.executable, "repo_activity.py", "--demo", "--json"]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout)["commits"], 7)
+        for invalid in (["--days", "0"], ["--markdown"], ["."]):
+            self.assertEqual(subprocess.run(cmd + invalid, capture_output=True).returncode, 2)
