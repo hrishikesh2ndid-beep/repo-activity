@@ -36,6 +36,24 @@ python repo_activity.py /path/to/project --days 30 --compare --json > activity.j
 
 The default is a 30-day terminal report. With `--compare`, the JSON object includes a `previous` object with the same metrics. Without it, the original JSON format is unchanged.
 
+## Chart daily commits
+
+Export the demo to a spreadsheet, or replace `--demo` with a repository path.
+
+~~~sh
+python repo_activity.py --demo --days 7 --compare --csv > daily.csv
+~~~
+
+The first two lines are
+
+~~~csv
+window,date,commits
+current,2025-01-09,1
+~~~
+
+Each row covers one active UTC date. Dates run from earliest to latest within each window.
+`--compare` appends the previous window after the current one. If both windows are quiet, only the header appears.
+
 ## Interpreting the numbers
 
 - Each window ends at the current instant or the start of the next window. The end is included and the start is excluded. Seven rolling days can touch eight UTC dates.

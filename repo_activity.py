@@ -1,5 +1,6 @@
 """Summarize local Git activity without sharing names, emails or messages."""
 import argparse
+import csv
 import json
 import subprocess
 import sys
@@ -89,6 +90,14 @@ def render(data, markdown=False):
     return "\n".join(lines)
 
 
+def write_csv(data, output):
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["window", "date", "commits"])
+    for label, window in (("current", data), ("previous", data.get("previous"))):
+        if window is not None:
+            writer.writerows((label, date, count) for date, count in window["daily"].items())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", help="Git repository (default: current directory)")
@@ -98,6 +107,7 @@ def main():
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--json", action="store_true", help="emit JSON")
     formats.add_argument("--markdown", action="store_true", help="emit a Markdown report")
+    formats.add_argument("--csv", action="store_true", help="emit daily commit counts as CSV")
     args = parser.parse_args()
     if args.days < 1:
         parser.error("--days must be positive")
@@ -108,7 +118,10 @@ def main():
                 report(args.path or ".", args.days, args.compare))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    print(json.dumps(data, indent=2) if args.json else render(data, args.markdown))
+    if args.csv:
+        write_csv(data, sys.stdout)
+    else:
+        print(json.dumps(data, indent=2) if args.json else render(data, args.markdown))
 
 
 if __name__ == "__main__":
