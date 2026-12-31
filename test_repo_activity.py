@@ -1,5 +1,7 @@
+import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -48,8 +50,25 @@ class HistoryTests(unittest.TestCase):
         data = summarize(["1\t\tdev"], 1, 86401, True)
         self.assertIn("| Commits | 0 | 1 | -1 |", render(data, True))
 
+    def test_demo_csv(self):
+        cmd = [sys.executable, "repo_activity.py", "--demo", "--days", "7", "--csv"]
+        current = ["window,date,commits", "current,2025-01-09,1", "current,2025-01-12,1",
+                   "current,2025-01-14,1", "current,2025-01-15,2"]
+        previous = ["previous,2025-01-04,1", "previous,2025-01-08,1"]
+        for extra, expected in [([], current), (["--compare"], current + previous)]:
+            with self.subTest(extra=extra):
+                result = subprocess.run(cmd + extra, capture_output=True, text=True, check=True)
+                self.assertEqual(result.stdout.splitlines(), expected)
+        for other in ("--json", "--markdown"):
+            self.assertEqual(subprocess.run(cmd + [other], capture_output=True).returncode, 2)
+
+    def test_quiet_csv(self):
+        from repo_activity import write_csv
+        output = io.StringIO()
+        write_csv(summarize([], 7, 100, True), output)
+        self.assertEqual(output.getvalue(), "window,date,commits\n")
+
     def test_cli(self):
-        import sys
         cmd = [sys.executable, "repo_activity.py", "--demo", "--json"]
         result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(result.stdout)["commits"], 7)
